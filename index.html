@@ -201,15 +201,36 @@ async function sel(path){
 }
 
 /* ============ UNIDADE ============
-   Vem de ?unidade=<slug>, validada em crm_unidades (status diferente de inativa).
-   Sem parametro ou com slug invalido: taquara, para os links e QR codes que ja
-   existem continuarem funcionando. Nome exibido vem do banco. */
+   Ordem de resolucao (igual nas paginas publicas da rede):
+   1. ?u=<slug> (ou o antigo ?unidade=<slug>), validado em crm_unidades
+      (status diferente de inativa);
+   2. unidade cujo `dominio` (config UNIDADES abaixo) casa com location.hostname,
+      igual ou terminando em "." + dominio;
+   3. taquara, para os links e QR codes que ja existem continuarem funcionando.
+   Nome exibido vem do banco; Instagram de crm_configs.instagram. */
+const UNIDADES={
+  'taquara':{dominio:'cnataquara.com.br'},
+  'queimados':{dominio:'cnaqueimados.com.br'},
+  'jardim-america':{dominio:'cnajardimamerica.com.br'}
+};
 const UNIDADE_PADRAO='taquara';
+function unidadePorDominio(host){
+  host=String(host||'').toLowerCase();
+  for(const slug in UNIDADES){
+    const d=UNIDADES[slug].dominio;
+    if(d&&(host===d||host.endsWith('.'+d))) return slug;
+  }
+  return '';
+}
 const UNID={slug:UNIDADE_PADRAO,nome:'',temporadas:[],ig:''};
 async function resolveUnidade(){
-  const pedida=(new URLSearchParams(location.search).get('unidade')||'').trim().toLowerCase();
+  const qp=new URLSearchParams(location.search);
+  const pedida=(qp.get('u')||qp.get('unidade')||'').trim().toLowerCase();
   let r=[];
-  if(pedida) r=await sel('crm_unidades?slug=eq.'+encodeURIComponent(pedida)+'&status=neq.inativa&select=slug,nome');
+  for(const cand of [pedida,unidadePorDominio(location.hostname)]){
+    if(r.length||!cand) continue;
+    r=await sel('crm_unidades?slug=eq.'+encodeURIComponent(cand)+'&status=neq.inativa&select=slug,nome');
+  }
   if(!r.length) r=await sel('crm_unidades?slug=eq.'+UNIDADE_PADRAO+'&select=slug,nome');
   if(r.length){UNID.slug=r[0].slug;UNID.nome=r[0].nome;}
   if(UNID.nome) document.title='CNA '+UNID.nome+' · O Sumiço da Dani';

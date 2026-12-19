@@ -41,9 +41,19 @@ dado de unidade tem coluna `unidade` (slug de `crm_unidades`), inclusive as
 `escape_*`. Globais, sem `unidade`: `crm_unidades`, `crm_modulos`,
 `crm_papel_permissoes`, `crm_usuarios`, `crm_sessoes`.
 
-- A página descobre a unidade por `?unidade=<slug>`, validada em
-  `crm_unidades` (status diferente de `inativa`). Sem parâmetro ou com slug
-  inválido: `taquara`, para os links e QR codes antigos continuarem valendo.
+- **Resolução da unidade (desde 19/12/2026, igual em testedenivel, escape e
+  pesquisa), nesta ordem:**
+  1. `?u=<slug>` (o antigo `?unidade=<slug>` continua aceito), validado em
+     `crm_unidades` (status diferente de `inativa`);
+  2. unidade cujo `dominio` na config `UNIDADES` do `index.html` casa com
+     `location.hostname` (igual ou terminando em `"." + dominio`):
+     `cnataquara.com.br` = taquara, `cnaqueimados.com.br` = queimados,
+     `cnajardimamerica.com.br` = jardim-america;
+  3. `taquara`, para os links e QR codes antigos continuarem valendo.
+  Hoje a página continua em `*.cnataquara.com.br` com `?u=`; o passo 2 deixa
+  pronto para um subdomínio por unidade (ex.: `{sub}.cnaqueimados.com.br`), que
+  **não está ligado** (decisão de 19/12: só `app.` foi para o sistema). Unidade
+  nova: acrescentar o `dominio` em `UNIDADES`, nunca `if` por hostname.
 - `escape_iniciar` recebe `p_unidade`; `escape_salas` é filtrada por unidade.
 - As views de ranking não têm `unidade`: o ranking por sala filtra por
   `sala_id` (das salas da unidade) e o geral por `temporada_id` (temporadas da
